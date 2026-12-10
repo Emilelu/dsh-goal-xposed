@@ -53,6 +53,8 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
         if (!PKG.equals(lpparam.packageName)) return;
         XposedBridge.log(TAG + "loaded into " + lpparam.packageName);
+        // 落盘证据：能写出来就说明模块真的被加载进 DSH 进程了。
+        marker("loaded into " + lpparam.packageName);
         try {
             ClassLoader cl = lpparam.classLoader;
             Class<?> slash = Class.forName(SLASH, false, cl);
@@ -61,6 +63,18 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
             hookQuery(slash);
         } catch (Throwable t) {
             XposedBridge.log(TAG + "init failed: " + t);
+        }
+    }
+
+    /** 把一行证据写到 DSH 自己的 cache 里（同 uid，权限足够）。 */
+    static void marker(String line) {
+        try {
+            java.io.File dir = new java.io.File("/data/data/io.github.jackwener.dsh/cache");
+            dir.mkdirs();
+            java.io.FileWriter w = new java.io.FileWriter(new java.io.File(dir, "dshgoal_hook.log"), true);
+            w.write(System.currentTimeMillis() + " " + line + "\n");
+            w.close();
+        } catch (Throwable ignored) {
         }
     }
 
