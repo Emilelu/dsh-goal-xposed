@@ -41,6 +41,11 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
     private static final int GOAL_ICON = 0x7f07009c;
 
     private static ClassLoader loader;
+    /** 每个 Composer 只插一次，避免重组时重复。 */
+    private static final java.util.Map<Object, Boolean> INSERTED =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** 最近一次 composition 的 ComposerState（由 DMenu lambda 捕获）。 */
+    private static volatile Object composerState;
     private static boolean invokingOurselves;
 
     @Override
@@ -51,7 +56,12 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
         try {
             hookMenuItem();
         } catch (Throwable t) {
-            marker("hook failed: " + t);
+            marker("MenuItem hook failed: " + t);
+        }
+        try {
+            hookDMenu();
+        } catch (Throwable t) {
+            marker("DMenu hook failed: " + t);
         }
     }
 
@@ -74,6 +84,8 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
                             marker("composer null; skip");
                             return;
                         }
+                        if (INSERTED.containsKey(composer)) return;
+                        INSERTED.put(composer, Boolean.TRUE);
                         invokingOurselves = true;
                         marker("inserting goal item");
                         XposedHelpers.callStaticMethod(pkt, "MenuItem",
@@ -99,16 +111,38 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
         marker("MenuItem(int) not found");
     }
 
+    /** DMenu 的第一个参数就是 ComposerState，存下来给点击用。 */
+    private void hookDMenu() throws Exception {
+        Class<?> ck = Class.forName("io.github.jackwener.dsh.feature.conversation.ComposerKt", false, loader);
+        for (Method m : ck.getDeclaredMethods()) {
+            if (!m.getName().startsWith("Composer$lambda")) continue;
+            Class<?>[] ps = m.getParameterTypes();
+            if (ps.length < 2) continue;
+            if (!ps[0].getName().endsWith("ComposerState")) continue;
+            XposedBridge.hookMethod(m, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam p) {
+                    if (p.args[0] != null) composerState = p.args[0];
+                }
+            });
+            marker("hooked DMenu lambda for state: " + m.getName());
+            return;
+        }
+        marker("DMenu lambda not found");
+    }
+
     /** 点击「目标」：调用 ComposerState.setText("/goal ")。 */
     private Object goalAction() throws Exception {
         Class<?> f0 = Class.forName(F0, false, loader);
         return Proxy.newProxyInstance(loader, new Class<?>[]{f0}, (proxy, method, args) -> {
             if ("invoke".equals(method.getName())) {
                 try {
-                    Object state = lastComposerState();
+                    Object state = composerState;
                     if (state != null) {
                         XposedHelpers.callMethod(state, "setText", "/goal ");
                         marker("set draft to /goal");
+                    } else {
+                        marker("click: state not captured yet");
                     }
                 } catch (Throwable t) {
                     marker("setText failed: " + t);
