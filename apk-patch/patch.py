@@ -33,10 +33,13 @@ INJECT = """    invoke-static/range {v4 .. v14}, Lio/github/jackwener/dsh/core/d
 
     sget-object v6, Lio/github/jackwener/dsh/feature/conversation/GoalMenuInjector;->ICON:Ljava/lang/Integer;
 
-    # 回调捕获 ComposerState（v0 = p0）：点一下把草稿设成 "/goal "
+    # 回调捕获 ComposerState：本方法第 1 个参数就是它（p0），先搬进 v13 再用。
+    # 不要用 v0 —— 它在方法中途可能已被改写成别的对象。
+    move-object/from16 v13, p0
+
     new-instance v5, Lio/github/jackwener/dsh/feature/conversation/GoalSelect;
 
-    invoke-direct {v5, v0}, Lio/github/jackwener/dsh/feature/conversation/GoalSelect;-><init>(Lio/github/jackwener/dsh/feature/conversation/ComposerState;)V
+    invoke-direct {v5, v13}, Lio/github/jackwener/dsh/feature/conversation/GoalSelect;-><init>(Lio/github/jackwener/dsh/feature/conversation/ComposerState;)V
 
     const/4 v8, 0x0
     const/4 v9, 0x0

@@ -1,5 +1,6 @@
-# 点击「目标」时的回调：把输入框草稿置成 "/goal "，并请求聚焦键盘。
-# 放在 classes4.dex：classes3 的字符串池已满（66021 > 65535），不能再加字面量。
+# 点击「目标」：把输入框草稿设成 "/goal "（setter 会把光标放到末尾）。
+# 只调用确认存在的 ComposerState.setText(String)V —— 之前误用了 getFocusRequest，
+# 那个属性在字节码里没有对应方法，导致类加载即崩。
 .class public final Lio/github/jackwener/dsh/feature/conversation/GoalSelect;
 .super Ljava/lang/Object;
 .source "GoalSelect.java"
@@ -26,23 +27,13 @@
 
 # virtual methods
 .method public final invoke()Ljava/lang/Object;
-    .locals 3
+    .locals 2
 
     iget-object v0, p0, Lio/github/jackwener/dsh/feature/conversation/GoalSelect;->state:Lio/github/jackwener/dsh/feature/conversation/ComposerState;
 
     const-string v1, "/goal "
 
     invoke-virtual {v0, v1}, Lio/github/jackwener/dsh/feature/conversation/ComposerState;->setText(Ljava/lang/String;)V
-
-    iget-object v0, p0, Lio/github/jackwener/dsh/feature/conversation/GoalSelect;->state:Lio/github/jackwener/dsh/feature/conversation/ComposerState;
-
-    invoke-virtual {v0}, Lio/github/jackwener/dsh/feature/conversation/ComposerState;->getFocusRequest()I
-
-    move-result v1
-
-    add-int/lit8 v1, v1, 0x1
-
-    invoke-virtual {v0, v1}, Lio/github/jackwener/dsh/feature/conversation/ComposerState;->setFocusRequest(I)V
 
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
 
