@@ -55,7 +55,7 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
         }
     }
 
-    private void hookMenuItem() {
+    private void hookMenuItem() throws Exception {
         Class<?> pkt = Class.forName(PKT, false, loader);
         Method[] methods = pkt.getDeclaredMethods();
         for (Method m : methods) {
