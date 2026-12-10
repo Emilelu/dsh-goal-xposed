@@ -41,8 +41,8 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
     private static final int GOAL_ICON = 0x7f07009c;
 
     private static ClassLoader loader;
-    /** 同一帧里 anchor 可能被渲染多次，用时间窗去重（100ms 内只插一次）。 */
-    private static volatile long lastInsertAt;
+    /** 同一个 ComposerState（=同一次会话的组合）只插一次，重组不再重复。 */
+    private static volatile Object insertedFor;
     /** 最近一次 composition 的 ComposerState（由 DMenu lambda 捕获）。 */
     private static volatile Object composerState;
     private static boolean invokingOurselves;
@@ -83,9 +83,8 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
                             marker("composer null; skip");
                             return;
                         }
-                        long now = System.currentTimeMillis();
-                        if (now - lastInsertAt < 100) return;
-                        lastInsertAt = now;
+                        if (composerState != null && composerState == insertedFor) return;
+                        insertedFor = composerState;
                         invokingOurselves = true;
                         marker("inserting goal item");
                         XposedHelpers.callStaticMethod(pkt, "MenuItem",
