@@ -41,9 +41,8 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
     private static final int GOAL_ICON = 0x7f07009c;
 
     private static ClassLoader loader;
-    /** 每个 Composer 只插一次，避免重组时重复。 */
-    private static final java.util.Map<Object, Boolean> INSERTED =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** 同一帧里 anchor 可能被渲染多次，用时间窗去重（100ms 内只插一次）。 */
+    private static volatile long lastInsertAt;
     /** 最近一次 composition 的 ComposerState（由 DMenu lambda 捕获）。 */
     private static volatile Object composerState;
     private static boolean invokingOurselves;
@@ -84,8 +83,9 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
                             marker("composer null; skip");
                             return;
                         }
-                        if (INSERTED.containsKey(composer)) return;
-                        INSERTED.put(composer, Boolean.TRUE);
+                        long now = System.currentTimeMillis();
+                        if (now - lastInsertAt < 100) return;
+                        lastInsertAt = now;
                         invokingOurselves = true;
                         marker("inserting goal item");
                         XposedHelpers.callStaticMethod(pkt, "MenuItem",
@@ -125,8 +125,7 @@ public final class GoalMenuHook implements IXposedHookLoadPackage {
                     if (p.args[0] != null) composerState = p.args[0];
                 }
             });
-            marker("hooked DMenu lambda for state: " + m.getName());
-            return;
+            marker("hooked state lambda: " + m.getName());
         }
         marker("DMenu lambda not found");
     }
