@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.emilelu.dshgoal"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="1.1">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
     <application
         android:label="DSH 目标菜单"
-        android:hasCode="true" />
+        android:hasCode="true">
 
-    <!-- LSPosed 用这三个 meta 识别模块 -->
-    <meta-data android:name="xposedmodule" android:value="true" />
-    <meta-data android:name="xposeddescription" android:value="把 /goal 加进 DSH 的斜杠菜单" />
-    <meta-data android:name="xposedminversion" android:value="93" />
-    <meta-data android:name="xposedscope" android:value="io.github.jackwener.dsh" />
+        <!-- LSPosed 只在 application 内部查找这些 meta-data -->
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="把 /goal 加进 DSH 的斜杠菜单" />
+        <meta-data android:name="xposedminversion" android:value="93" />
+        <meta-data android:name="xposedscope" android:value="io.github.jackwener.dsh" />
+    </application>
 </manifest>
