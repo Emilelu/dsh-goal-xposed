@@ -35,3 +35,15 @@ adb install -r dsh-signed.apk   # 数据不丢（本机实测可跨签名覆盖�
 - 菜单新增一项：标题「目标」，描述「设置或查看本次会话的长期目标」，图标复用 `dsw_goal_outline`
 - 点击后：`ComposerState.text = "/goal "` 并把焦点请求 +1（弹出键盘）
 - 随后的执行由引擎侧 `dsh-goal-dsh` 插件的 `agent/pre-step` 兜底完成
+
+## 现状（重要）
+
+- **菜单项已验证可用**：第一版补丁（`GoalMenuInjector` 只放静态字段、回调仅打日志）
+  装到真机上，`/` 菜单里确实出现了「目标」+ 描述「设置或查看本次会话的长期目标」。
+- **点击回调未通过**：第二版加 `GoalSelect`（点击把草稿设成 `/goal `）后，安装即闪退，
+  已回退。未定位到根因，两个候选：
+  1. `GoalSelect` 里跨 dex 调用 `ComposerState.setText` 的字节码有问题；
+  2. apktool 重建后 dex 体积比原始小约 5.5MB（解压后总量 177.9MB → 172.4MB，
+     文件数 818 和 lib 数 10 都没变），怀疑重建丢了调试信息以外的内容。
+- 下次验证建议：先只改 `GoalMenuInjector.ON_SELECT` 让它只打日志（保持菜单项），
+  确认不崩之后再单独引入 `GoalSelect`，一次只加一个变量。
